@@ -121,4 +121,4 @@ npm run build
 
 Copyright (C) 2026 Bakery. Licensed under the [GNU General Public License v3.0](LICENSE).
 
-Textures use CC0 materials from [Poly Haven](https://polyhaven.com). Licences for the libraries in the interface are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Textures use CC0 materials from [Poly Haven](https://polyhaven.com).

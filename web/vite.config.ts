@@ -7,5 +7,5 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
-  build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 800, license: { fileName: 'licenses.md' } },
+  build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 800 },
 })

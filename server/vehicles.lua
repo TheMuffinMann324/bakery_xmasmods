@@ -1,6 +1,7 @@
 -- Which decorations are on which vehicle. Owned vehicles are stored by plate; the server watches for them to
 -- spawn and puts the setup in their state bag, which is all the clients look at (client/render.lua).
 --   state bxm     { v = revision, d = decorations }
+--   state bxmV    the same revision on its own, so nobody has to unpack the setup to see if it changed
 --   state bxmOn   false while the lights are switched off
 Vehicles = { records = {}, temp = {}, applied = {} }
 
@@ -55,11 +56,15 @@ function Vehicles.apply(veh)
     local mark = want and (want .. (rec.lights and '+' or '-')) or nil
     local state = Entity(veh).state
     if want then
-        local cur = state.bxm
-        if Vehicles.applied[veh] == mark and type(cur) == 'table' and cur.v == want then return end
-        if type(cur) ~= 'table' or cur.v ~= want then state:set('bxm', { v = want, d = rec.list }, true) end
+        local cur = state.bxmV
+        if Vehicles.applied[veh] == mark and cur == want then return end
+        if cur ~= want then
+            state:set('bxm', { v = want, d = rec.list }, true)
+            state:set('bxmV', want, true)
+        end
         state:set('bxmOn', rec.lights, true)
-    elseif Vehicles.applied[veh] or state.bxm ~= nil then
+    elseif Vehicles.applied[veh] or state.bxmV ~= nil then
+        state:set('bxmV', nil, true)
         state:set('bxm', nil, true)
         state:set('bxmOn', nil, true)
     end
@@ -96,6 +101,7 @@ function Vehicles.setLights(veh, on)
 end
 
 function Vehicles.sync()
+    if not next(Vehicles.records) and not next(Vehicles.temp) and not next(Vehicles.applied) then return end
     local seen = {}
     for _, veh in ipairs(GetAllVehicles()) do
         seen[veh] = true
@@ -120,6 +126,7 @@ end)
 function Vehicles.clearAll()
     for veh in pairs(Vehicles.applied) do
         if DoesEntityExist(veh) then
+            Entity(veh).state:set('bxmV', nil, true)
             Entity(veh).state:set('bxm', nil, true)
             Entity(veh).state:set('bxmOn', nil, true)
         end

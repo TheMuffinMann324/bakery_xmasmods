@@ -194,6 +194,7 @@ local function stopPlacing()
         Render.destroy(S.ghost.inst)
     end
     S.ghost, S.points, S.length, S.ghostBad, S.moving = nil, nil, nil, nil, nil
+    S.tipLine, S.tipFrom, S.tipAt = nil, nil, nil
     S.mode = 'idle'
     if back then
         S.undo[#S.undo] = nil
@@ -421,8 +422,13 @@ local function frame(dt)
             local long = total > Config.StringLength
             if #S.points > 0 then
                 local last = S.points[#S.points]
-                local line = { last }
-                drape(last, tip, line)
+                -- laid again only when the mouse is on another spot
+                local line = S.tipLine
+                if not line or S.tipFrom ~= last or #(S.tipAt - p) > 0.002 then
+                    line = { last }
+                    drape(last, tip, line)
+                    S.tipLine, S.tipFrom, S.tipAt = line, last, p
+                end
                 for j = 2, #line do
                     cable(line[j - 1].p + line[j - 1].n * 0.01, line[j].p + line[j].n * 0.01, long and 248 or 255, long and 113 or 255, long and 113 or 255, 220)
                 end
@@ -911,6 +917,7 @@ function Editor.close()
     TriggerServerEvent('bakery_xmasmods:server:close')
     -- the render loop puts back what is saved
     Render.hidden[s.veh] = nil
+    Render.rescan = true
 end
 
 local function catalogue()

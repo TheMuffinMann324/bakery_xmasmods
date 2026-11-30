@@ -39,7 +39,7 @@ exports('open', open)
 if Config.Lights.command ~= '' then
     RegisterCommand(Config.Lights.command, function()
         if Editor.open or cache.seat ~= -1 or not cache.vehicle then return end
-        if type(Entity(cache.vehicle).state.bxm) ~= 'table' then return end
+        if not Entity(cache.vehicle).state.bxmV then return end
         TriggerServerEvent('bakery_xmasmods:server:toggleLights')
     end, false)
     RegisterKeyMapping(Config.Lights.command, 'Toggle Christmas lights', 'keyboard', Config.Lights.key)
