@@ -1,14 +1,13 @@
-import { CheckCircle2, DoorClosed, DoorOpen, Lightbulb, LightbulbOff, Undo2, XCircle } from 'lucide-react'
+import { DoorClosed, DoorOpen, Lightbulb, LightbulbOff, Undo2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Kbd } from '@/components/common'
 import { act, useStore } from './store'
 
 const VIEWS = [['front', 'Front'], ['left', 'Left'], ['right', 'Right'], ['back', 'Back'], ['top', 'Top']] as const
 
-// What's being placed up top, and only the keys that matter right now along the bottom.
+// The view buttons, and only the keys that matter right now, along the bottom.
 export default function Hud({ shifted }: { shifted: boolean }) {
-  const { state, byKey, data } = useStore()
-  const ref = state.placing ? byKey.get(state.placing) : undefined
+  const { state } = useStore()
   const placing = state.mode === 'place'
   const string = state.mode === 'string'
   const keys: [string, string][] = placing
@@ -22,25 +21,6 @@ export default function Hud({ shifted }: { shifted: boolean }) {
           : [['Click', 'Select'], ['Drag', 'Look round'], ['Scroll', 'Zoom']]
   return (
     <div className={cn('pointer-events-none absolute inset-y-0 left-[404px] z-10', state.selected ? 'right-[336px]' : 'right-5')}>
-      {(placing || string) && (
-        <div className="absolute top-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
-          <div className="pop-in flex items-stretch overflow-hidden rounded-lg border border-white/[0.07] bg-panel/92 shadow-[0_12px_40px_rgba(0,0,0,0.7)] backdrop-blur-md">
-            <div className={cn('w-1', state.bad ? 'bg-bad' : 'bg-good')} />
-            <div className="px-5 py-3 text-center">
-              <div className="text-[10px] font-extrabold tracking-[0.16em] whitespace-nowrap text-white/40 uppercase">{string ? 'Lay it over the bodywork' : 'Put it on the vehicle'}</div>
-              <div className="text-[20px] leading-tight font-black tracking-tight whitespace-nowrap text-white uppercase">{ref?.item.label}</div>
-            </div>
-          </div>
-          <span className={cn(
-            'tnum flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[11px] font-extrabold tracking-[0.06em] whitespace-nowrap uppercase backdrop-blur-md',
-            state.bad ? 'border-bad/25 bg-[#1a1113]/90 text-bad' : 'border-good/25 bg-[#0f1a13]/90 text-good',
-          )}>
-            {state.bad ? <XCircle className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}
-            {string ? `${state.length.toFixed(1)} / ${data.limits.length.toFixed(0)} m` : state.bad ? 'Aim at the vehicle' : shifted ? 'Placing several' : 'Good spot'}
-          </span>
-        </div>
-      )}
-
       <div className="absolute inset-x-2 bottom-6 flex flex-col items-center gap-2">
         <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-white/[0.07] bg-panel/92 p-1 shadow-[0_12px_40px_rgba(0,0,0,0.7)] backdrop-blur-md">
           {VIEWS.map(([id, label]) => (

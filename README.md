@@ -4,7 +4,7 @@ Christmas decorations for FiveM vehicles. Players walk up to their car, place de
 
 ## Features
 
-- **43 decorations in 64 styles:** antlers, hats, wreaths, garlands, trees, a sleigh, a snowman, candy canes, baubles, bows, presents, snow, signs and more. All models are included.
+- **83 decorations in 109 styles:** antlers, hats, wreaths, trees, a sleigh, Santa, reindeer, a penguin, a toy train, candy canes, baubles, presents, snow and more. 26 of them light up. All models are included.
 - **Free placement:** click anywhere on the car, then move, rotate, mirror or duplicate. Undo is included.
 - **Moves with the car:** decorations on a door, bonnet or boot open and close with it.
 - **Light strings:** click from point to point and the string follows the bodywork.
