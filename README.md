@@ -99,6 +99,13 @@ Names, prices, categories and light colours are in `shared/catalog.lua`. The inv
 exports.bakery_xmasmods:open()
 ```
 
+To change the interface, install Node.js and run this in the `web` folder. It rebuilds `web/dist`:
+
+```sh
+npm ci
+npm run build
+```
+
 ## Troubleshooting
 
 | Problem | Fix |
