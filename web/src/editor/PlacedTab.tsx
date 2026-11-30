@@ -11,6 +11,7 @@ export default function PlacedTab() {
   const { items, selected } = s.state
   const [clear, setClear] = useState(false)
   const lit = items.filter((p) => p.on !== undefined)
+  const coloured = lit.filter((p) => !s.byKey.get(p.k)?.item.fixed)
   const allOn = lit.length > 0 && lit.every((p) => p.on)
   const same = <T,>(get: (p: (typeof lit)[number]) => T) => (lit.length > 0 && lit.every((p) => get(p) === get(lit[0])) ? get(lit[0]) : undefined)
   return (
@@ -23,7 +24,7 @@ export default function PlacedTab() {
           </div>
           <div className="grid grid-cols-4 gap-1">
             {s.data.palettes.map((p) => (
-              <Chip key={p.id} active={same((x) => x.c) === p.id} onClick={() => act('setAll', { palette: p.id })} className="px-1">
+              <Chip key={p.id} active={coloured.length > 0 && coloured.every((x) => x.c === p.id)} onClick={() => act('setAll', { palette: p.id })} className="px-1">
                 <Swatch colours={p.swatch} /> {p.label}
               </Chip>
             ))}

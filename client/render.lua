@@ -8,22 +8,25 @@ local floor = math.floor
 
 -- ---------- models ----------
 
-local known = {}
+local retryAt = {}    -- models that couldn't be loaded, and when to try again
 
 local function loadModel(name)
     local hash = joaat(name)
-    if known[name] == nil then
-        known[name] = IsModelInCdimage(hash) and IsModelValid(hash)
-        if not known[name] then Utils.debug('missing model', name) end
-    end
-    if not known[name] then return nil end
-    if not HasModelLoaded(hash) then
+    if HasModelLoaded(hash) then return hash end
+    local now = GetGameTimer()
+    if retryAt[name] and now < retryAt[name] then return nil end
+    if IsModelInCdimage(hash) and IsModelValid(hash) then
         RequestModel(hash)
-        local till = GetGameTimer() + 5000
-        while not HasModelLoaded(hash) and GetGameTimer() < till do Wait(0) end
-        if not HasModelLoaded(hash) then return nil end
+        while not HasModelLoaded(hash) and GetGameTimer() < now + 5000 do Wait(0) end
+        if HasModelLoaded(hash) then
+            retryAt[name] = nil
+            return hash
+        end
     end
-    return hash
+    -- one model that doesn't download must not hold up everything after it
+    Utils.debug('could not load model', name)
+    retryAt[name] = GetGameTimer() + 60000
+    return nil
 end
 
 local function spawn(name, veh)
@@ -110,7 +113,6 @@ function Render.create(veh, deco, alive)
         if cancelled() then delete(e) return nil end
         if e then
             inst.objs[#inst.objs + 1] = { e = e, slot = slot }
-            inst.main = inst.main or e
         end
         if ref.item.light then
             for phase = 1, ref.item.phases do
@@ -133,12 +135,6 @@ function Render.destroy(inst)
     inst.dead = true
     for _, o in ipairs(inst.objs) do delete(o.e) end
     inst.objs, inst.lights = {}, {}
-end
-
-function Render.setAlpha(inst, alpha)
-    for _, o in ipairs(inst.objs) do
-        if alpha >= 255 then ResetEntityAlpha(o.e) else SetEntityAlpha(o.e, alpha, false) end
-    end
 end
 
 function Render.setShown(inst, on)
@@ -224,12 +220,9 @@ local function remove(veh)
 end
 Render.remove = remove
 
-local function build(veh, data)
-    local entry = { v = data.v, list = {}, lit = {}, veh = veh }
+local function build(veh, v, clean)
+    local entry = { v = v, list = {}, lit = {}, veh = veh }
     Render.entries[veh] = entry
-    -- The bag could have been written by a client, so it is checked like anything else off the network.
-    local clean = Utils.cleanList(data.d)
-    if not clean then return end
     CreateThread(function()
         local function alive() return not entry.dead and Render.entries[veh] == entry end
         for _, deco in ipairs(clean) do
@@ -260,7 +253,6 @@ local function upkeep(entry)
         Render.setShown(inst, visible)
     end
 end
-Render.upkeep = upkeep
 
 -- closest lit decorations get a real light: { { veh, radius, lights = { { inst, e, rgb, moves } } } }
 local glow = {}
@@ -300,6 +292,8 @@ local function pickGlow()
     end
 end
 
+local setups = {}     -- vehicle -> { v, list, objects }: unpacked setups of the vehicles in range
+
 -- Finds decorated vehicles. Only the small revision is read here; the setup itself is only unpacked when it changed.
 local function scan()
     local me = GetEntityCoords(cache.ped)
@@ -313,21 +307,37 @@ local function scan()
             end
         end
     end
-    if #near > Config.MaxVehicles then table.sort(near, function(a, b) return a.d < b.d end) end
-    local keep = {}
-    for i = 1, math.min(#near, Config.MaxVehicles) do keep[near[i].veh] = near[i] end
+    table.sort(near, function(a, b) return a.d < b.d end)
+
+    -- closest first, until the vehicle or object limit is reached
+    local keep, seen, shown, objects = {}, {}, 0, 0
+    for _, k in ipairs(near) do
+        local veh = k.veh
+        local s = setups[veh]
+        if not s or s.v ~= k.v then
+            local data = Entity(veh).state.bxm
+            -- the setup and its revision travel separately: until they match, what was there stays
+            if type(data) == 'table' and data.v == k.v then
+                -- The bag could have been written by a client, so it is checked like anything else off the network.
+                local clean = Utils.cleanList(data.d) or {}
+                s = { v = k.v, list = clean, objects = Utils.countObjects(clean) }
+            end
+        end
+        seen[veh] = s
+        if s and shown < Config.MaxVehicles and objects + s.objects <= (Config.MaxObjects or 1000) then
+            shown, objects = shown + 1, objects + s.objects
+            keep[veh] = s
+        end
+    end
+    setups = seen
     for veh in pairs(Render.entries) do
         if not keep[veh] or not DoesEntityExist(veh) then remove(veh) end
     end
-    for veh, k in pairs(keep) do
+    for veh, s in pairs(keep) do
         local entry = Render.entries[veh]
-        if not entry or entry.v ~= k.v then
-            local data = Entity(veh).state.bxm
-            -- the setup and its revision travel separately: wait until they match
-            if type(data) == 'table' and data.v == k.v and data.d then
-                if entry then remove(veh) end
-                build(veh, data)
-            end
+        if not entry or entry.v ~= s.v then
+            remove(veh)
+            build(veh, s.v, s.list)
         end
     end
 end

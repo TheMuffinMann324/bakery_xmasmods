@@ -189,6 +189,12 @@ end
 -- Ends placing. Something that was picked up to be moved goes back where it was, it is never lost.
 local function stopPlacing()
     local back = S.moving
+    if S.mode == 'drag' and S.grab then
+        -- cut short halfway: what it was before the drag has to be on the undo list
+        S.undo[#S.undo + 1] = S.grab.before
+        S.dirty = true
+    end
+    S.grab = nil
     if S.ghost then
         S.ghost.gone = true
         Render.destroy(S.ghost.inst)
@@ -552,7 +558,7 @@ function Ops.down()
             return
         end
         local moving = S.moving ~= nil
-        local key = deco.k
+        local key, turn = deco.k, S.turn
         if moving then
             -- Ops.move already put the setup from before on the undo list
             S.moving, S.dirty = nil, true
@@ -564,7 +570,10 @@ function Ops.down()
         stopPlacing()
         S.selected = it.id
         -- holding shift keeps placing the same decoration
-        if S.again and not moving then beginPlacing(key) end
+        if S.again and not moving then
+            beginPlacing(key)
+            if S.mode == 'place' then S.turn = turn end
+        end
     elseif S.mode == 'string' then
         local p, n = castMouse()
         if not p or not inside(p) then
@@ -798,6 +807,14 @@ end
 -- Preview: open and close everything.
 function Ops.doors()
     if S.mode ~= 'idle' then stopPlacing() end
+    local session, veh = S, S.veh
+    if not S.doors and not NetworkHasControlOfEntity(veh) then
+        -- someone else's client runs this vehicle: ask for it first, or the doors just snap shut again
+        NetworkRequestControlOfEntity(veh)
+        local till = GetGameTimer() + 600
+        while DoesEntityExist(veh) and not NetworkHasControlOfEntity(veh) and GetGameTimer() < till do Wait(0) end
+    end
+    if S ~= session then return end
     setDoors(not S.doors)
     push()
 end
@@ -989,7 +1006,8 @@ function Editor.start(veh)
             local now = GetGameTimer()
             if now > nextCheck then
                 nextCheck = now + 250
-                if not DoesEntityExist(veh) or IsEntityDead(cache.ped) then
+                -- gone, dead, or taken somewhere else (teleported, arrested)
+                if not DoesEntityExist(veh) or IsEntityDead(cache.ped) or #(GetEntityCoords(cache.ped) - session.start) > Config.Distance + 12.0 then
                     Editor.close()
                     break
                 end

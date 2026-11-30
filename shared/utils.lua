@@ -71,6 +71,12 @@ function Utils.cleanDeco(d)
                 if not q[j] then return nil end
             end
             out.s[i] = q
+            -- pieces have a fixed length: points further apart (or on top of each other) weren't laid by the editor
+            local b = out.s[i - 1]
+            if b then
+                local d = ((q[1] - b[1]) ^ 2 + (q[2] - b[2]) ^ 2 + (q[3] - b[3]) ^ 2) ^ 0.5
+                if d < Catalog.SegmentLength * 0.5 or d > Catalog.SegmentLength * 1.5 then return nil end
+            end
         end
         return out
     end
@@ -97,6 +103,16 @@ function Utils.cleanList(list)
     end
     if strings > Config.MaxStrings then return nil end
     return out
+end
+
+-- How many objects a setup takes to show.
+function Utils.countObjects(list)
+    local n = 0
+    for _, d in ipairs(list) do
+        local ref = Catalog.ByKey[d.k]
+        if ref then n = n + (d.s and #d.s - 1 or 1) * (1 + (ref.item.light and ref.item.phases or 0)) end
+    end
+    return n
 end
 
 -- How many of each catalogue item a setup uses.

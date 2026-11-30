@@ -58,6 +58,7 @@ Config.Margin         = 0.6             -- how far outside the bodywork a decora
 -- ============================================================
 Config.RenderDistance = 70.0            -- decorations are spawned on each client (not networked) within this range
 Config.MaxVehicles    = 14              -- closest decorated vehicles shown at once
+Config.MaxObjects     = 1000            -- objects spawned at once over all vehicles, closest first. Keeps GTA's object pool from filling up
 Config.SyncInterval   = 3000            -- ms, how often the server looks for decorated vehicles that just spawned
 
 Config.Lights = {

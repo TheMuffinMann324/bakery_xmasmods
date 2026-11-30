@@ -67,7 +67,7 @@ local function presetsFor(src, model)
     return out
 end
 
-function Editing.open(src, net)
+local function open(src, net)
     net = Utils.num(net)
     if not net then return fail(T.noVehicle) end
     Editing.stop(src)
@@ -93,7 +93,6 @@ function Editing.open(src, net)
         Editing.stop(src)
         return fail(T.notOwner)
     end
-    s.owned = owner ~= nil
     local rec = Vehicles.get(veh)
     -- The plate moved to a different model: the old setup can't be shown on it, but its items aren't lost. They
     -- count as "on the car", so saving gives them back.
@@ -106,6 +105,15 @@ function Editing.open(src, net)
     }
     if Editing.bySource[src] ~= s then return fail() end
     return result
+end
+
+function Editing.open(src, net)
+    local ok, result = pcall(open, src, net)
+    -- whatever went wrong, the vehicle must not stay reserved for someone who isn't editing it
+    if not ok or not result.ok then Editing.stop(src) end
+    if ok then return result end
+    print(('^1[bakery_xmasmods] open failed: %s^7'):format(result))
+    return fail()
 end
 
 -- Takes / gives everything the change needs. Returns true, or nil + the reason with everything put back.
@@ -173,7 +181,9 @@ function Editing.save(src, list)
         -- Ownership may have changed while the editor was open (sold, transferred).
         local owner = Bridge.getVehicleOwner(s.plate)
         if Config.Access ~= 'anyone' and owner ~= Bridge.getIdentifier(src) then return fail(T.notOwner) end
-        local owned = owner ~= nil
+        -- A setup that is already stored stays stored, even if nobody owns the car any more. Otherwise what is taken
+        -- off now would be back on it the next time it spawns.
+        local owned = owner ~= nil or Vehicles.records[s.plate] ~= nil
         local rec = Vehicles.get(s.veh) or (s.stale and Vehicles.records[s.plate]) or nil
         local paid, reason, rollback = settle(src, Utils.countItems(rec and rec.list), Utils.countItems(list))
         if not paid then return fail(reason) end

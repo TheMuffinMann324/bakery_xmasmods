@@ -79,6 +79,7 @@ Everything is in `config.lua`, with a comment on each option. The main ones:
 | `Config.NeedKit` | `false` | Require the kit to open the editor |
 | `Config.Season` | off | Only show decorations between two dates |
 | `Config.MaxDecorations` | `30` | Limit per vehicle |
+| `Config.MaxObjects` | `1000` | Most objects shown at once, closest vehicles first |
 | `Config.Lights.key` | `'K'` | Light switch key |
 
 Choose `Config.Cost` before players start decorating. Decorations already on a car are refunded using the current setting.
@@ -116,6 +117,15 @@ npm run build
 | The kit does nothing | Check the item is named `xmas_kit` and the folder is named `bakery_xmasmods` |
 | `Parts` is nil after an update | Run `refresh`, then `restart bakery_xmasmods` in the server console |
 | A decoration doesn't move with its door | Select it and choose the door under **Fixed to** |
+
+## AI disclaimer
+
+The 3D props in this resource were generated with AI. They were modelled by Claude (Anthropic), which wrote the Blender scripts that build them. Item images and catalogue pictures are renders of those props.
+
+## Contributors
+
+- [TheMuffinMann324](https://github.com/TheMuffinMann324): author
+- [Claude](https://claude.com/claude-code) (Anthropic): code, interface and props
 
 ## License
 
